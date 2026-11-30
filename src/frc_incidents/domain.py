@@ -6,6 +6,7 @@ test. En un sistema bancario real, esta capa evita que un dato imposible avance
 hasta una clasificación o un informe operativo.
 """
 
+import math
 from dataclasses import dataclass
 
 
@@ -27,10 +28,16 @@ class Incident:
     urgent: bool
 
     def __post_init__(self) -> None:
-        """Comprueba las reglas que siempre deben cumplir las incidencias."""
-        # ``strip`` elimina espacios: un identificador formado solo por espacios
-        # también se considera vacío.
-        raise NotImplementedError("TODO: completar Incident.__post_init__")
+        if not isinstance(self.incident_id, str) or not self.incident_id.strip():
+            raise DomainValidationError("incident_id no puede estar vacío")
+        if not isinstance(self.description, str) or len(self.description.strip()) < 10:
+            raise DomainValidationError("description debe tener al menos 10 caracteres")
+        if isinstance(self.amount_eur, bool) or not isinstance(self.amount_eur, (int, float)) or math.isnan(self.amount_eur):
+            raise DomainValidationError("amount_eur debe ser un número válido")
+        if self.amount_eur < 0:
+            raise DomainValidationError("amount_eur no puede ser negativo")
+        if not isinstance(self.urgent, bool):
+            raise DomainValidationError("urgent debe ser booleano")
 
 
 @dataclass(frozen=True)
@@ -44,5 +51,13 @@ class Prediction:
     explanation: str
 
     def __post_init__(self) -> None:
-        """Evita probabilidades y prioridades fuera del contrato."""
-        raise NotImplementedError("TODO: completar Prediction.__post_init__")
+        if not isinstance(self.incident_id, str) or not self.incident_id.strip():
+            raise DomainValidationError("incident_id no puede estar vacío")
+        if not isinstance(self.category, str) or not self.category.strip():
+            raise DomainValidationError("category no puede estar vacía")
+        if isinstance(self.confidence, bool) or not isinstance(self.confidence, (int, float)) or not (0.0 <= self.confidence <= 1.0):
+            raise DomainValidationError("confidence debe estar entre 0 y 1")
+        if self.priority not in {"LOW", "MEDIUM", "HIGH"}:
+            raise DomainValidationError("priority debe ser LOW, MEDIUM o HIGH")
+        if not isinstance(self.explanation, str) or not self.explanation.strip():
+            raise DomainValidationError("explanation no puede estar vacía")

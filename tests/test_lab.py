@@ -106,3 +106,23 @@ def test_cli_processes_all_incidents(monkeypatch, capsys, tmp_path: Path) -> Non
     payload = json.loads(destination.read_text(encoding="utf-8"))
     assert "Procesadas 3 incidencias sintéticas" in output
     assert len(payload) == 3
+
+def test_incident_rejects_empty_id_and_short_description() -> None:
+    with pytest.raises(DomainValidationError, match="incident_id"):
+        Incident("   ", "Descripción suficientemente larga", 100.0, False)
+    with pytest.raises(DomainValidationError, match="description"):
+        Incident("INC-X", "Corta", 100.0, False)
+
+
+@pytest.mark.parametrize(
+    ("amount", "urgent", "expected"),
+    [
+        (999.99, False, "LOW"),
+        (1_000.0, False, "MEDIUM"),
+        (9_999.99, False, "MEDIUM"),
+        (10_000.0, False, "HIGH"),
+        (5.0, True, "HIGH"),
+    ],
+)
+def test_priority_policy_boundaries(amount: float, urgent: bool, expected: str) -> None:
+    assert PriorityPolicy().calculate(Incident("INC-LIM", "Descripción de prueba límite", amount, urgent)) == expected
